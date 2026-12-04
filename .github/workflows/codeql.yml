@@ -25,17 +25,35 @@ jobs:
         include:
           - language: python
             os: ubuntu-latest
+            build-mode: none
           - language: actions
             os: ubuntu-latest
+            build-mode: none
           - language: swift
             os: macos-latest
+            build-mode: manual
     steps:
       - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
+          build-mode: ${{ matrix.build-mode }}
           queries: security-extended
-      - uses: github/codeql-action/analyze@v3
+      - name: Build Swift sources (CodeQL manual build)
+        if: matrix.language == 'swift'
+        working-directory: work/studio
+        run: |
+          mkdir -p /tmp/md-v5-module-cache /tmp/klipora-build
+          swiftc -swift-version 5 -module-cache-path /tmp/md-v5-module-cache -parse-as-library \
+            -target arm64-apple-macos14.0 \
+            src/StudioTheme.swift src/LocalizationManager.swift src/KliporaStartupViews.swift \
+            src/Studio.swift src/MultitrackModels.swift src/MultitrackHistory.swift \
+            src/MultitrackViews.swift src/TransitionAndMediaEngine.swift src/GenerationDockViews.swift \
+            src/ModelProfileViews.swift src/ManualLoRA.swift src/LocalModelManager.swift \
+            src/OnlineImageService.swift src/CustomWorkflow.swift src/ProStudioPanels.swift \
+            src/VoiceboxIntegration.swift src/MografySkillIntegration.swift src/LocalSkillRegistry.swift \
+            src/CreativeAgentViews.swift src/KliporaMCPServer.swift src/PortabilitySetupViews.swift \
+            -o /tmp/klipora-build/Klipora
+      - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
